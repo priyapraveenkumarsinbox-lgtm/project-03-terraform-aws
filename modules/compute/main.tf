@@ -1,9 +1,10 @@
 resource "aws_security_group" "web" {
   name        = "${var.environment}-web-sg"
-  description = "Security group for web server"
+  description = "Allow HTTP and SSH access"
   vpc_id      = var.vpc_id
 
   ingress {
+    description = "HTTP"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
@@ -11,6 +12,7 @@ resource "aws_security_group" "web" {
   }
 
   ingress {
+    description = "SSH - restrict to your IP in production"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
@@ -28,8 +30,14 @@ resource "aws_security_group" "web" {
     Name = "${var.environment}-web-sg"
   }
 }
-resource "aws_instance" "main" {
+
+resource "aws_instance" "web" {
   ami                    = var.ami_id
+  instance_type          = var.instance_type
+  subnet_id              = var.subnet_id
+  vpc_security_group_ids = [aws_security_group.web.id]
+  iam_instance_profile   = var.instance_profile_name
+
   user_data = <<-EOF
     #!/bin/bash
     apt-get update -y
@@ -38,14 +46,17 @@ resource "aws_instance" "main" {
     systemctl start nginx
     echo "<h1>Project 03 - Terraform Deployment Successful</h1>" > /var/www/html/index.html
   EOF
-  
+
   tags = {
-    Name        = "${var.environment}-ec2"
-    Environment = var.environment
+    Name = "${var.environment}-web-server"
   }
-instance_type          = var.instance_type
-  subnet_id              = var.subnet_id
-  vpc_security_group_ids  = [aws_security_group.web.id]
-  iam_instance_profile    = var.instance_profile_name
 }
 
+resource "aws_eip" "web" {
+  domain   = "vpc"
+  instance = aws_instance.web.id
+
+  tags = {
+    Name = "${var.environment}-web-eip"
+  }
+}
