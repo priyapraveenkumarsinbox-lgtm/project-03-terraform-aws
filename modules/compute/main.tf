@@ -38,13 +38,14 @@ resource "aws_instance" "main" {
     systemctl start nginx
     echo "<h1>Project 03 - Terraform Deployment Successful</h1>" > /var/www/html/index.html
   EOF
-
+  
   tags = {
     Name        = "${var.environment}-ec2"
     Environment = var.environment
   }
-}
-  instance_type          = var.instance_type
+instance_type          = var.instance_type
   subnet_id              = var.subnet_id
-  vpc_security_group_ids = [aws_security_group.web.id]
-  iam_instance_profile   = var.instance_profile_name
+  vpc_security_group_ids  = [aws_security_group.web.id]
+  iam_instance_profile    = var.instance_profile_name
+}
+
